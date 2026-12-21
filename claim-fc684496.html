@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim your steak</title>
+<style>
+  :root { --red:#d7281e; --bg:#121212; --card:#1d1d1d; --text:#f3f3f3; --muted:#a9a9a9; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at top, #2a1414, var(--bg) 60%);
+         color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:20px; }
+  .card { background:var(--card); max-width:480px; width:100%; border-radius:18px; padding:30px 24px;
+          box-shadow:0 10px 40px rgba(0,0,0,.5); text-align:center; }
+  h1 { margin:0 0 8px; font-size:1.9rem; }
+  p { line-height:1.5; color:var(--muted); }
+  .big { font-size:1.1rem; color:var(--text); }
+  button { border:0; border-radius:16px; font-weight:800; cursor:pointer; color:#fff; }
+  #go { background:var(--red); font-size:1.5rem; padding:28px 20px; width:100%; margin-top:14px;
+        box-shadow:0 6px 0 #7d140e; }
+  #go:active { transform:translateY(4px); box-shadow:0 2px 0 #7d140e; }
+  .row { display:flex; gap:10px; margin-top:16px; }
+  .row button { flex:1; padding:16px; font-size:1.05rem; }
+  #yes { background:#1f7a3a; } #no { background:#444; }
+  textarea { width:100%; margin-top:10px; padding:10px; border-radius:10px; border:1px solid #444;
+             background:#111; color:var(--text); font-size:1rem; font-family:inherit; }
+  .hide { display:none; }
+  #err { color:#ff7b72; }
+  .meat { font-size:4rem; margin:6px 0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="s1">
+    <div class="meat">🥩🥩</div>
+    <h1>Two 16 oz dry-aged ribeyes</h1>
+    <p class="big">They show up about 2 days after you press the button.</p>
+    <p>Press it when you're ready to eat steak, and not before.</p>
+    <button id="go">I WANT MY STEAK</button>
+  </div>
+
+  <div id="s2" class="hide">
+    <h1>Are you sure?</h1>
+    <p class="big">Your steak will arrive in about 2 days. Will you be home to put it in the fridge?</p>
+    <p>Anything Hayden should know (address, a better day)? Optional:</p>
+    <textarea id="note" rows="3" placeholder="e.g. send it to my place, not Mom's"></textarea>
+    <div class="row">
+      <button id="no">Not yet</button>
+      <button id="yes">Yes, send it!</button>
+    </div>
+    <p id="err"></p>
+  </div>
+
+  <div id="s3" class="hide">
+    <div class="meat">🎉</div>
+    <h1>Steak incoming!</h1>
+    <p class="big">Hayden just got the message and will order it now.</p>
+    <p>Merry Christmas! 🎄</p>
+  </div>
+</div>
+
+<script>
+const TOPIC = "steak-75e18d170511686d";
+const ORDER = "https://www.flannerybeef.com/shop/gift-boxes/dry-aged-ribeye-steak-gift-box/?attribute_pa_size=2-16oz";
+const $ = id => document.getElementById(id);
+const show = id => ["s1", "s2", "s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
+
+$("go").onclick = () => show("s2");
+$("no").onclick = () => show("s1");
+$("yes").onclick = async () => {
+  $("yes").disabled = true; $("err").textContent = "Sending...";
+  const note = $("note").value.trim();
+  const body = "He pressed the button! Order the ribeye box now (2x 16oz)." +
+               (note ? "\n\nHis note: " + note : "") + "\n\nSent " + new Date().toLocaleString();
+  try {
+    const r = await fetch("https://ntfy.sh/" + TOPIC, {
+      method: "POST", body,
+      headers: { "Title": "STEAK TIME", "Priority": "urgent", "Tags": "cut_of_meat", "Click": ORDER },
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    show("s3");
+  } catch (e) {
+    $("yes").disabled = false;
+    $("err").textContent = "That didn't go through (" + e.message + "). Try again, or just text Hayden.";
+  }
+};
+</script>
+</body>
+</html>

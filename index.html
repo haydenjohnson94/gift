@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Christmas Challenge</title>
+<style>
+  :root { --red:#d7281e; --green:#1f7a3a; --bg:#121212; --card:#1d1d1d; --text:#f3f3f3; --muted:#a9a9a9; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at top, #2a1414, var(--bg) 60%);
+         color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { background:var(--card); max-width:560px; width:100%; border-radius:18px; padding:32px 28px;
+          box-shadow:0 10px 40px rgba(0,0,0,.5); text-align:center; }
+  h1 { margin:0 0 8px; font-size:2rem; }
+  p { line-height:1.5; color:var(--muted); margin:10px 0; }
+  .big { font-size:1.1rem; color:var(--text); }
+  a.btn, button { display:inline-block; border:0; border-radius:12px; padding:14px 22px; font-size:1.05rem;
+          font-weight:700; cursor:pointer; text-decoration:none; color:#fff; background:var(--red); margin-top:10px; }
+  a.btn:hover, button:hover { filter:brightness(1.1); }
+  input { width:100%; padding:12px 14px; font-size:1.05rem; border-radius:10px; border:1px solid #444;
+          background:#111; color:var(--text); margin-top:10px; text-align:center; }
+  .step { border-top:1px solid #333; margin-top:24px; padding-top:20px; }
+  #err { color:#ff7b72; min-height:1.4em; }
+  #win { display:none; }
+  #win h1 { color:#ffd54a; font-size:2.4rem; }
+  .qr { background:#fff; border-radius:14px; padding:14px; width:240px; height:240px; margin:16px auto 6px; }
+  .qr img { width:100%; height:100%; display:block; }
+  .small { font-size:.9rem; }
+  canvas#confetti { position:fixed; inset:0; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="card">
+  <div id="challenge">
+    <h1>🎄 Merry Christmas! 🎄</h1>
+    <p class="big">Your present is locked in a bathroom.</p>
+    <p>Escape the bathroom to unlock it.</p>
+    <a class="btn" href="https://www.addictinggames.com/puzzle/escape-the-bathroom" target="_blank" rel="noopener">🚽 Play Escape the Bathroom</a>
+
+    <div class="step">
+      <p class="big">Escaped?</p>
+      <button id="escaped" type="button">🚪 I escaped!</button>
+    </div>
+  </div>
+
+  <div id="win">
+    <h1>🎉 YOU ESCAPED! 🎉</h1>
+    <p class="big"><b>Two 16 oz dry-aged ribeye steaks are in your future!</b> 🥩🥩</p>
+    <p>Scan this with your phone and press the button when you want it. It arrives about 2 days after that.</p>
+    <div class="qr"><img src="qr.svg" alt="QR code"></div>
+    <p class="small">Already on your phone? <a id="direct" href="claim-fc684496.html" style="color:#ffd54a">Tap here instead</a>.</p>
+  </div>
+</div>
+
+<script>
+document.getElementById("escaped").addEventListener("click", unlock);
+function unlock() {
+  document.getElementById("challenge").style.display = "none";
+  document.getElementById("win").style.display = "block";
+  confetti();
+}
+function confetti() {
+  const c = document.getElementById("confetti"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ["#d7281e", "#1f7a3a", "#ffd54a", "#ffffff", "#4aa3ff"];
+  const ps = Array.from({length: 220}, () => ({
+    x: Math.random() * c.width, y: -Math.random() * c.height, r: 4 + Math.random() * 6,
+    vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3, a: Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)]
+  }));
+  const t0 = performance.now();
+  (function frame(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) {
+      p.x += p.vx; p.y += p.vy; p.a += 0.1;
+      if (p.y > c.height && t - t0 < 5000) { p.y = -10; p.x = Math.random() * c.width; }
+      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.col; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore();
+    }
+    if (t - t0 < 9000) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+</script>
+</body>
+</html>
