@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A Christmas Challenge</title>
 <style>
-  :root { --red:#d7281e; --green:#1f7a3a; --bg:#121212; --card:#1d1d1d; --text:#f3f3f3; --muted:#a9a9a9; }
+  :root { --red:#d7281e; --bg:#121212; --card:#1d1d1d; --text:#f3f3f3; --muted:#a9a9a9; }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; background:radial-gradient(circle at top, #2a1414, var(--bg) 60%);
          color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
          display:flex; align-items:center; justify-content:center; padding:24px; }
-  .card { background:var(--card); max-width:560px; width:100%; border-radius:18px; padding:32px 28px;
+  .card { background:var(--card); max-width:580px; width:100%; border-radius:18px; padding:32px 28px;
           box-shadow:0 10px 40px rgba(0,0,0,.5); text-align:center; }
   h1 { margin:0 0 8px; font-size:2rem; }
   p { line-height:1.5; color:var(--muted); margin:10px 0; }
@@ -18,12 +18,14 @@
   a.btn, button { display:inline-block; border:0; border-radius:12px; padding:14px 22px; font-size:1.05rem;
           font-weight:700; cursor:pointer; text-decoration:none; color:#fff; background:var(--red); margin-top:10px; }
   a.btn:hover, button:hover { filter:brightness(1.1); }
-  input { width:100%; padding:12px 14px; font-size:1.05rem; border-radius:10px; border:1px solid #444;
-          background:#111; color:var(--text); margin-top:10px; text-align:center; }
+  button.ghost { background:#333; font-size:.95rem; padding:10px 16px; }
   .step { border-top:1px solid #333; margin-top:24px; padding-top:20px; }
-  #err { color:#ff7b72; min-height:1.4em; }
+  #status { min-height:1.5em; color:var(--text); }
+  #status.bad { color:#ff7b72; }
+  input[type=text] { width:100%; padding:12px 14px; font-size:1.05rem; border-radius:10px; border:1px solid #444;
+          background:#111; color:var(--text); margin-top:10px; text-align:center; }
   #win { display:none; }
-  #win h1 { color:#ffd54a; font-size:2.4rem; }
+  #win h1 { color:#ffd54a; font-size:2.3rem; }
   .qr { background:#fff; border-radius:14px; padding:14px; width:240px; height:240px; margin:16px auto 6px; }
   .qr img { width:100%; height:100%; display:block; }
   .small { font-size:.9rem; }
@@ -41,28 +43,57 @@
 
     <div class="step">
       <p class="big">Escaped?</p>
-      <button id="escaped" type="button">🚪 I escaped!</button>
+      <p>Type any line from the escape screen to unlock your present.</p>
+      <form id="f" autocomplete="off">
+        <input type="text" id="ans" placeholder="A line from the escape screen">
+        <button type="submit">Unlock my present</button>
+      </form>
+      <p id="status"></p>
     </div>
   </div>
 
   <div id="win">
     <h1>🎉 YOU ESCAPED! 🎉</h1>
-    <p class="big"><b>Two 16 oz dry-aged ribeye steaks are in your future!</b> 🥩🥩</p>
-    <p>Scan this with your phone and press the button when you want it. It arrives about 2 days after that.</p>
+        <p class="big"><b>Two 16 oz dry-aged ribeye steaks are in your future!</b> 🥩🥩</p>
+    <p>Scan this with your phone and press the button when you want them. They arrive about 2 days after that.</p>
     <div class="qr"><img src="qr.svg" alt="QR code"></div>
-    <p class="small">Already on your phone? <a id="direct" href="claim-fc684496.html" style="color:#ffd54a">Tap here instead</a>.</p>
+    <p class="small">Already on your phone? <a href="claim-fc684496.html" style="color:#ffd54a">Tap here instead</a>.</p>
   </div>
 </div>
 
 <script>
-document.getElementById("escaped").addEventListener("click", unlock);
+const $ = id => document.getElementById(id);
+const say = (t, bad) => { $("status").textContent = t; $("status").className = bad ? "bad" : ""; };
+
+// ---- Check: a distinctive word from the escape screen (stored as SHA-256, not plain text) ----
+const OK = new Set([
+  "ac203c9843b5bd8c883e07039ff82820c94422010be6108bb82403ca25376a22",
+  "160d602f9aa1472767cb11496acee3063d458d7cf3bd5fada2bf31786954b3eb",
+  "f024daccb7aee2f281ce46a81d053d64b7cc90b629d7813e7be9fe69477c320f",
+  "df4b1086ed85d4c9d62ad32a6855a5373c2a862ce4124b808b6598f4fb726013",
+  "c2ade0cb22bbb6cb1d2b5b62aa80e8575c60b60a347ec6cbd11b98b60873045b",
+  "06b9a6eacd7a77b9361123fd19776455eb16b9c83426a1abbf514a414792b73f",
+  "e8e9689deac5bac977b64e85c1105bd1419608f1223bdafb8e5fbdf6cf939879",
+]);
+async function sha(s) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const words = $("ans").value.toLowerCase().match(/[a-z]+/g) || [];
+  for (const w of words) if (OK.has(await sha(w))) return unlock();
+  say("❌ That's not on the escape screen.", true);
+});
+
+// ---- Win ----
 function unlock() {
-  document.getElementById("challenge").style.display = "none";
-  document.getElementById("win").style.display = "block";
+  $("challenge").style.display = "none";
+  $("win").style.display = "block";
   confetti();
 }
 function confetti() {
-  const c = document.getElementById("confetti"), x = c.getContext("2d");
+  const c = $("confetti"), x = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
   const cols = ["#d7281e", "#1f7a3a", "#ffd54a", "#ffffff", "#4aa3ff"];
   const ps = Array.from({length: 220}, () => ({

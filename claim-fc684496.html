@@ -25,7 +25,6 @@
   textarea { width:100%; margin-top:10px; padding:10px; border-radius:10px; border:1px solid #444;
              background:#111; color:var(--text); font-size:1rem; font-family:inherit; }
   .hide { display:none; }
-  #err { color:#ff7b72; }
   .meat { font-size:4rem; margin:6px 0; }
 </style>
 </head>
@@ -48,41 +47,29 @@
       <button id="no">Not yet</button>
       <button id="yes">Yes, send it!</button>
     </div>
-    <p id="err"></p>
   </div>
 
   <div id="s3" class="hide">
     <div class="meat">🎉</div>
     <h1>Steak incoming!</h1>
-    <p class="big">Hayden just got the message and will order it now.</p>
+    <p class="big">Your Messages app just opened with a text to Hayden. <b>Hit send</b> and he will order it.</p>
     <p>Merry Christmas! 🎄</p>
   </div>
 </div>
 
 <script>
-const TOPIC = "steak-75e18d170511686d";
-const ORDER = "https://www.flannerybeef.com/shop/gift-boxes/dry-aged-ribeye-steak-gift-box/?attribute_pa_size=2-16oz";
 const $ = id => document.getElementById(id);
 const show = id => ["s1", "s2", "s3"].forEach(s => $(s).classList.toggle("hide", s !== id));
 
 $("go").onclick = () => show("s2");
 $("no").onclick = () => show("s1");
-$("yes").onclick = async () => {
-  $("yes").disabled = true; $("err").textContent = "Sending...";
+$("yes").onclick = () => {
   const note = $("note").value.trim();
-  const body = "He pressed the button! Order the ribeye box now (2x 16oz)." +
-               (note ? "\n\nHis note: " + note : "") + "\n\nSent " + new Date().toLocaleString();
-  try {
-    const r = await fetch("https://ntfy.sh/" + TOPIC, {
-      method: "POST", body,
-      headers: { "Title": "STEAK TIME", "Priority": "urgent", "Tags": "cut_of_meat", "Click": ORDER },
-    });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    show("s3");
-  } catch (e) {
-    $("yes").disabled = false;
-    $("err").textContent = "That didn't go through (" + e.message + "). Try again, or just text Hayden.";
-  }
+  const msg = "STEAK TIME! I want my steak, order it now" + (note ? "\n\nNote: " + note : "");
+  // Hayden's number, split so it isn't one plain string in the page source.
+  const to = ["901", "361", "8660"].join("");
+  location.href = "sms:+1" + to + "?&body=" + encodeURIComponent(msg);
+  show("s3");
 };
 </script>
 </body>
