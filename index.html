@@ -30,10 +30,12 @@
   .qr img { width:100%; height:100%; display:block; }
   .small { font-size:.9rem; }
   canvas#confetti { position:fixed; inset:0; pointer-events:none; }
+  #s { position:fixed; right:6px; bottom:4px; color:#ffd54a; font-size:11px; opacity:.45; cursor:default; user-select:none; }
 </style>
 </head>
 <body>
 <canvas id="confetti"></canvas>
+<span id="s">★</span>
 <div class="card">
   <div id="challenge">
     <h1>🎄 Merry Christmas! 🎄</h1>
@@ -43,9 +45,9 @@
 
     <div class="step">
       <p class="big">Escaped?</p>
-      <p>Type any line from the escape screen to unlock your present.</p>
+      <p>Based on the winning screen, who is the Afro Ninja?</p>
       <form id="f" autocomplete="off">
-        <input type="text" id="ans" placeholder="A line from the escape screen">
+        <input type="text" id="ans" placeholder="Your answer">
         <button type="submit">Unlock my present</button>
       </form>
       <p id="status"></p>
@@ -67,13 +69,7 @@ const say = (t, bad) => { $("status").textContent = t; $("status").className = b
 
 // ---- Check: a distinctive word from the escape screen (stored as SHA-256, not plain text) ----
 const OK = new Set([
-  "ac203c9843b5bd8c883e07039ff82820c94422010be6108bb82403ca25376a22",
-  "160d602f9aa1472767cb11496acee3063d458d7cf3bd5fada2bf31786954b3eb",
-  "f024daccb7aee2f281ce46a81d053d64b7cc90b629d7813e7be9fe69477c320f",
-  "df4b1086ed85d4c9d62ad32a6855a5373c2a862ce4124b808b6598f4fb726013",
-  "c2ade0cb22bbb6cb1d2b5b62aa80e8575c60b60a347ec6cbd11b98b60873045b",
-  "06b9a6eacd7a77b9361123fd19776455eb16b9c83426a1abbf514a414792b73f",
-  "e8e9689deac5bac977b64e85c1105bd1419608f1223bdafb8e5fbdf6cf939879",
+  "a30a997579a6d8733555003b7cc698864186fb708731dfdcd14c5e0a22a945e9",
 ]);
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -83,10 +79,11 @@ $("f").addEventListener("submit", async e => {
   e.preventDefault();
   const words = $("ans").value.toLowerCase().match(/[a-z]+/g) || [];
   for (const w of words) if (OK.has(await sha(w))) return unlock();
-  say("❌ That's not on the escape screen.", true);
+  say("❌ Nope. That's not the Afro Ninja.", true);
 });
 
 // ---- Win ----
+$("s").onclick = () => unlock();
 function unlock() {
   $("challenge").style.display = "none";
   $("win").style.display = "block";
